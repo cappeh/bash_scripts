@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_NAME="$(basename "$0")"
+
+die() {
+  echo "$SCRIPT_NAME: $*" >&2
+  exit 1
+}
+
+log() { echo "[$(date +%H:%M:%S)] $*"; }
+
+main() {
+  [[ "$#" -eq 1 ]] || die "usage: $SCRIPT_NAME <file extension>"
+
+  dir="$HOME/Downloads"
+  ext="$1"
+
+  cd "$dir" || die "could not change into directory: $dir"
+  mapfile -d '' -t files < <(find . -type f -name "*.$ext" -print0)
+
+  [[ "${#files[@]}" -gt 0 ]] || die "no .$ext files found"
+
+  for f in "${files[@]}"; do
+    log "found file: $f"
+  done
+
+  archive="$dir/${ext}-archive-$(date +%d%m%Y).tar.gz"
+  tar -czf "$archive" -C "$dir" -- "${files[@]}"
+  log "Successfully created archive: $archive"
+
+}
+
+main "$@"
